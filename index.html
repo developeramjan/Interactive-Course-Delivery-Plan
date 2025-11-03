@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Support Service (Level 3) - Interactive Plan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            /* Increased height again for maximum clarity and to prevent overlap */
+            height: 550px; 
+            max-height: 650px;
+        }
+        .nav-item {
+            cursor: pointer;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .nav-item:hover {
+            background-color: #e2e8f0;
+        }
+        .nav-item.active {
+            background-color: #3b82f6;
+            color: white;
+            font-weight: 600;
+        }
+        .session-card {
+            border-left-width: 4px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .session-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+    <!-- Chosen Palette: Calm Neutral with Blue Accent -->
+    <!-- Application Structure Plan: A single-page dashboard structure. 1. Header with title. 2. Key Metrics (Total Sessions, Total Hours, Total UoCs) as scannable stat cards. 3. Main content grid: A left column for navigation (a clickable list of all UoCs and an "All Sessions" button) and a main, larger right column. 4. The main column contains two parts: (a) A "UoC Overview" horizontal bar chart (Chart.js) visualizing the number of sessions per UoC, and (b) a "Session Explorer" which is a dynamic, scrollable list of "session cards" (one for each of the 72 sessions). 5. Interactions: Clicking a UoC in the left navigation list OR on a bar in the chart filters the "Session Explorer" to show only the sessions for that UoC. Clicking "All Sessions" resets the view. This structure was chosen to manage the high volume of data (72 sessions). It provides a scannable summary (stats, chart) and an intuitive "filter-on-demand" user flow, making the dense curriculum plan easily explorable and understandable for students or trainers. -->
+    <!-- Visualization & Content Choices: [Report Info: Total Sessions (72), Total Hours (360), Total UoCs (10) -> Goal: Inform (Summary) -> Viz/Method: HTML/Tailwind "Stat Cards" with Unicode Icons -> Interaction: None -> Justification: Quick, scannable overview of the course scope.] | [Report Info: UoC Titles & Session count per UoC -> Goal: Compare (Proportional Breakdown) -> Viz/Method: Horizontal Bar Chart -> Interaction: Click on a bar to filter the session list. -> Justification: A horizontal bar chart is superior to a pie/donut for comparing 10 distinct categories clearly. -> Library/Method: Chart.js (Canvas).] | [Report Info: List of 10 UoCs -> Goal: Organize/Navigate -> Viz/Method: Interactive HTML List (Navigation Rail) -> Interaction: Click on list item to filter session list. -> Justification: Provides a clear, text-based primary navigation control. -> Library/Method: HTML/JS DOM Manipulation.] | [Report Info: All 72 session rows (details) -> Goal: Inform (Details) -> Viz/Method: Dynamic HTML "Session Cards" in a scrollable list -> Interaction: List is filtered by UoC selection. -> Justification: A "card" UI is more modern, scannable, and responsive than a dense table row, making the detailed plan digestible. -> Library/Method: HTML/JS DOM Manipulation.] -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <div class="container mx-auto p-4 md:p-8 max-w-full">
+
+        <header class="mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-700 mb-2">IT Support Service (Level 3) Full Course Delivery Plan</h1>
+            <p class="text-lg text-gray-600">
+                An interactive dashboard to explore the 72-session (360-hour) curriculum. Click a unit in the navigation or on the chart to filter the session plan.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-lg flex items-center">
+                <span class="text-4xl mr-4">🗓️</span>
+                <div>
+                    <div class="text-gray-500 text-sm">Total Sessions</div>
+                    <div class="text-2xl font-bold">72</div>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg flex items-center">
+                <span class="text-4xl mr-4">⏰</span>
+                <div>
+                    <div class="text-gray-500 text-sm">Total Nominal Hours</div>
+                    <div class="text-2xl font-bold">360</div>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg flex items-center">
+                <span class="text-4xl mr-4">📚</span>
+                <div>
+                    <div class="text-gray-500 text-sm">Units of Competency</div>
+                    <div class="text-2xl font-bold">10</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+            
+            <nav class="lg:col-span-1 bg-white p-6 rounded-xl shadow-lg lg:sticky lg:top-8 h-max">
+                <h2 class="text-xl font-semibold mb-4 text-blue-700">Course Units (UoC)</h2>
+                <ul id="nav-list" class="space-y-2">
+                    <li>
+                        <div class="nav-item p-3 font-medium active" data-uoc-code="all">
+                            All Sessions (72)
+                        </div>
+                    </li>
+                </ul>
+            </nav>
+
+            <main class="lg:col-span-3 space-y-8">
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-semibold mb-4 text-blue-700">Sessions per UoC</h2>
+                    <p class="text-gray-600 mb-4">This chart shows the number of 5-hour sessions dedicated to each Unit of Competency. Click on a bar to filter the session list below.</p>
+                    <div class="chart-container">
+                        <canvas id="sessionsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-2xl font-semibold mb-4 text-blue-700">Session Explorer</h2>
+                    <p id="session-explorer-subtitle" class="text-gray-600 mb-6">Showing all 72 sessions. Select a UoC to filter the list.</p>
+                    <div id="session-list-container" class="space-y-6">
+                    </div>
+                </div>
+            </main>
+
+        </div>
+    </div>
+
+    <script>
+        const uocData = [
+            { code: "GU-05-L2-V1", title: "Carry Out Workplace Interaction in English", shortTitle: ["Workplace", "Interaction", "(English)"], sessions: 3, color: "#3b82f6" },
+            { code: "SU-ICT-02-L2-V1", title: "Use Office Application Software", shortTitle: ["Office", "Application", "Software"], sessions: 5, color: "#10b981" },
+            { code: "SU-ICT-03-L2-V1", title: "Access Information using Internet", shortTitle: ["Access", "Internet", "Info"], sessions: 3, color: "#10b981" },
+            { code: "OU-ICT-ITSS-01-L3-V1", title: "Interpret IT Support Service Fundamentals", shortTitle: ["IT Support", "Fundamentals"], sessions: 4, color: "#f59e0b" },
+            { code: "OU-ICT-ITSS-02-L3-V1", title: "Perform PC Assembling", shortTitle: ["PC", "Assembling"], sessions: 14, color: "#ef4444" },
+            { code: "OU-ICT-ITSS-03-L3-V1", title: "Install and Use Operating System", shortTitle: ["Install & Use", "Operating", "System"], sessions: 12, color: "#f59e0b" },
+            { code: "OU-ICT-ITSS-04-L3-V1", title: "Perform Basic Networking", shortTitle: ["Basic", "Networking"], sessions: 10, color: "#f59e0b" },
+            { code: "OU-ICT-ITSS-05-L3-V1", title: "Install and Configure Application Software", shortTitle: ["Install", "Application", "Software"], sessions: 3, color: "#f59e0b" },
+            { code: "OU-ICT-ITSS-06-L3-V1", title: "Perform Basic Data Backup and Recovery", shortTitle: ["Data Backup", "and", "Recovery"], sessions: 12, color: "#ef4444" },
+            { code: "OU-ICT-ITSS-07-L3-V1", title: "Maintain and Troubleshoot Personal Computer", shortTitle: ["Maintain &", "Troubleshoot", "PC"], sessions: 6, color: "#ef4444" }
+        ];
+
+        const sessionData = [
+            { session: 1, hours: 5, uoc: "GU-05-L2-V1", title: "E1: Interpret communication and etiquette (PC 1.1-1.4)", delivery: "Lecture, Discussion, Role-Play", eval: "Oral Questioning" },
+            { session: 2, hours: 5, uoc: "GU-05-L2-V1", title: "E2: Read/understand documents (PC 2.1-2.5)", delivery: "Demonstration, Practical Activity (Reading Reports)", eval: "Written Test" },
+            { session: 3, hours: 5, uoc: "GU-05-L2-V1", title: "E3 & E4: Meetings & Professional Ethics (PC 3.1-3.3, 4.1-4.4)", delivery: "Role-Play, Case Study, Group Discussion", eval: "Observation, Formative Assessment" },
+            { session: 4, hours: 5, uoc: "SU-ICT-02-L2-V1", title: "E1: Operate computer (PC 1.1-1.5)", delivery: "Demonstration, Practical Activity (File/Folder Mgt)", eval: "Demonstration" },
+            { session: 5, hours: 5, uoc: "SU-ICT-02-L2-V1", title: "E2: Use word processor (PC 2.1-2.6)", delivery: "Guided Practice (Document Creation, Formatting)", eval: "Job Sheet" },
+            { session: 6, hours: 5, uoc: "SU-ICT-02-L2-V1", title: "E3: Use spreadsheet (Data Entry & Functions) (PC 3.1-3.4)", delivery: "Lecture, Practical Activity (Formula & Function Use)", eval: "Written Test" },
+            { session: 7, hours: 5, uoc: "SU-ICT-02-L2-V1", title: "E3: Use spreadsheet (Formatting & Charts) (PC 3.5-3.7)", delivery: "Practical Activity (Chart Creation, Printing)", eval: "Job Sheet, Demonstration" },
+            { session: 8, hours: 5, uoc: "SU-ICT-02-L2-V1", title: "E4: Use presentation packages (PC 4.1-4.5)", delivery: "Practical Activity (Creating and Animating Slides)", eval: "Demonstration, Formative Assessment" },
+            { session: 9, hours: 5, uoc: "SU-ICT-03-L2-V1", title: "E1: Access resources (Browsers, Netiquette) (PC 1.1-1.5)", delivery: "Lecture, Demonstration, Practical Search", eval: "Oral Questioning, Written Test" },
+            { session: 10, hours: 5, uoc: "SU-ICT-03-L2-V1", title: "E1: Access resources (Download/Upload/Share) (PC 1.6-1.9)", delivery: "Guided Practice (File Transfer, Web Services Use)", eval: "Demonstration" },
+            { session: 11, hours: 5, uoc: "SU-ICT-03-L2-V1", title: "E2: Use and manage electronic mail (PC 2.1-2.6)", delivery: "Practical Activity (Account Setup, Mail Mgt, Printing)", eval: "Job Sheet, Observation" },
+            { session: 12, hours: 5, uoc: "OU-ICT-ITSS-01-L3-V1", title: "E1: Interpret concepts of IT support (PC 1.1-1.5)", delivery: "Lecture, Group Discussion (Defining IT/IT Support)", eval: "Written Test" },
+            { session: 13, hours: 5, uoc: "OU-ICT-ITSS-01-L3-V1", title: "E2: Interpret IT devices and infrastructure (PC 2.1-2.6)", delivery: "Lecture, Demonstration (Interpreting IT Devices, Data Units)", eval: "Oral Questioning" },
+            { session: 14, hours: 5, uoc: "OU-ICT-ITSS-01-L3-V1", title: "E3: Interpret problem solving method (PC 3.1-3.5)", delivery: "Case Study, Group Discussion (7-Step Problem Solving Method)", eval: "Formative Assessment" },
+            { session: 15, hours: 5, uoc: "OU-ICT-ITSS-01-L3-V1", title: "E4: Interpret customer support services (PC 4.1-4.5)", delivery: "Role-Play, Simulation (Delivering Customer Service)", eval: "Observation" },
+            { session: 16, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E1: Prepare for assemble (PC 1.1-1.5)", delivery: "Lecture, Demonstration (PPE Use, ESD Precautions, Tools)", eval: "Observation" },
+            { session: 17, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E2: Disassemble hardware (Part 1) (PC 2.1-2.4)", delivery: "Practical Activity (Disassembling External Components)", eval: "Job Sheet" },
+            { session: 18, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E2: Disassemble hardware (Part 2) (PC 2.1-2.4)", delivery: "Practical Activity (Disassembling Internal Components)", eval: "Demonstration" },
+            { session: 19, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E3: Assemble hardware (Motherboard & CPU/RAM) (PC 3.1-3.5)", delivery: "Guided Practice (Mounting Components)", eval: "Job Sheet" },
+            { session: 20, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E3: Assemble hardware (Storage & Power) (PC 3.1-3.5)", delivery: "Guided Practice (Connecting Drives, Power Supply)", eval: "Demonstration" },
+            { session: 21, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E3: Assemble hardware (Final Connections & Test) (PC 3.1-3.5)", delivery: "Practical Activity (Cable Management, PC Performance Check)", eval: "Observation" },
+            { session: 22, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E4: Modify BIOS setting (Date/Time & Frequency) (PC 4.1-4.2)", delivery: "Demonstration, Practical Activity (Accessing BIOS)", eval: "Oral Questioning" },
+            { session: 23, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E4: Modify BIOS setting (Storage Interface & System Check) (PC 4.3-4.4)", delivery: "Guided Practice (Configuring SATA/IDE, Verifying Specs)", eval: "Demonstration" },
+            { session: 24, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "E5: Store and clean tools (PC 5.1-5.2)", delivery: "Practical Activity (Cleaning Tools and Work Area)", eval: "Observation" },
+            { session: 25, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "FA 1: Formative Assessment (Assembling)", delivery: "E1-E3 Assessment", eval: "Practical Exam" },
+            { session: 26, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "FA 2: Formative Assessment (BIOS & Tools)", delivery: "E4-E5 Assessment", eval: "Practical Exam" },
+            { session: 27, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "Revision & Review", delivery: "Review of Underpinning Knowledge and Skills", eval: "Written/Oral Review" },
+            { session: 28, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "Summative Assessment", delivery: "Comprehensive Assessment E1-E5", eval: "Written/Demonstration" },
+            { session: 29, hours: 5, uoc: "OU-ICT-ITSS-02-L3-V1", title: "Buffer/Extra Practice Session", delivery: "Practical Activity", eval: "N/A" },
+            { session: 30, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E1: Prepare for installation (OS Selection, UEFI/Legacy) (PC 1.1-1.2)", delivery: "Lecture, Demonstration (BIOS/UEFI Identification)", eval: "Written Test" },
+            { session: 31, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E1: Prepare for installation (Partition, Boot Media) (PC 1.3-1.4)", delivery: "Practical Activity (Preparing USB Boot Disk)", eval: "Job Sheet" },
+            { session: 32, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E1: Prepare for installation (Boot Sequence) & Review (PC 1.5)", delivery: "Guided Practice (Modifying Boot Order)", eval: "Demonstration" },
+            { session: 33, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E2: Install OS (Start, Version, Partition/Format) (PC 2.1-2.3)", delivery: "Practical Installation Start", eval: "Observation, Job Sheet" },
+            { session: 34, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E2: Install OS (Follow Steps & Configuration) (PC 2.4-2.5)", delivery: "Guided Practice (Completing OS Setup & Basic Config)", eval: "Demonstration" },
+            { session: 35, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E3: Install required driver (Identification & Source) (PC 3.1)", delivery: "Lecture, Practical Activity (Identifying Missing Drivers)", eval: "Written Test" },
+            { session: 36, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E3: Install required driver (Installation-Component 1) (PC 3.2)", delivery: "Practical Activity (Motherboard/Graphics Driver Install)", eval: "Job Sheet" },
+            { session: 37, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E3: Install required driver (Installation-Component 2) (PC 3.2)", delivery: "Practical Activity (Sound/Network Driver Install)", eval: "Demonstration" },
+            { session: 38, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "E4: Perform user management (PC 3.3-3.5)", delivery: "Practical Activity (Creating Users, Setting Privileges)", eval: "Observation" },
+            { session: 39, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "FA: Formative Assessment (Installation & Drivers)", delivery: "E1-E3 Assessment", eval: "Practical Exam" },
+            { session: 40, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "Revision & Review", delivery: "Review of Underpinning Knowledge and Skills", eval: "Oral Review" },
+            { session: 41, hours: 5, uoc: "OU-ICT-ITSS-03-L3-V1", title: "Summative Assessment", delivery: "Comprehensive Assessment E1-E4", eval: "Written/Demonstration" },
+            { session: 42, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E1: Interpret the concept of networking (PC 1.1-1.5)", delivery: "Lecture, Discussion (Network Types, IP Properties)", eval: "Written Test" },
+            { session: 43, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E2: Interpret the network layout (Part 1) (PC 2.1-2.3)", delivery: "Lecture, Demonstration (Topology, Protocol ID)", eval: "Oral Questioning" },
+            { session: 44, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E2: Interpret the network layout (Part 2) (PC 2.4-2.5)", delivery: "Practical Activity (Interpreting Design Plan & IP Scheme)", eval: "Job Sheet" },
+            { session: 45, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E3: Connect devices (Media/Tools Selection) (PC 3.1)", delivery: "Demonstration (Cable/Tool Identification)", eval: "Observation" },
+            { session: 46, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E3: Connect devices (Cabling & Connection) (PC 3.2-3.3)", delivery: "Practical Activity (RJ45 Crimping, Establishing Connections)", eval: "Job Sheet" },
+            { session: 47, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E3: Connect devices (IP Assignment & Testing) (PC 3.4-3.5)", delivery: "Guided Practice (Assigning IP, Testing Connectivity)", eval: "Demonstration" },
+            { session: 48, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E4: Troubleshoot in existing network (Review & Fault Detection) (PC 4.1-4.3)", delivery: "Case Study, Diagnostic Tool Demonstration", eval: "Written Test" },
+            { session: 49, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E4: Troubleshoot in existing network (Solution & Testing) (PC 4.4-4.7)", delivery: "Practical Troubleshooting, Demonstration (Fixing Problems)", eval: "Observation" },
+            { session: 50, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "E5: Create documentation for maintenance & Review (PC 5.1-5.2)", delivery: "Practical Activity (Documenting Network Settings)", eval: "Job Sheet, Formative Assessment" },
+            { session: 51, hours: 5, uoc: "OU-ICT-ITSS-04-L3-V1", title: "Summative Assessment", delivery: "Comprehensive Assessment E1-E5", eval: "Written/Demonstration" },
+            { session: 52, hours: 5, uoc: "OU-ICT-ITSS-05-L3-V1", title: "E1: Prepare & E2: Install application software (Part 1) (PC 1.1-1.4, 2.1-2.3)", delivery: "Lecture, Guided Practice (Collection, Backup, Word Processor Install)", eval: "Oral Questioning, Demonstration" },
+            { session: 53, hours: 5, uoc: "OU-ICT-ITSS-05-L3-V1", title: "E2: Install application software (Part 2) & E3: Install utility software (PC 2.4-2.5, 3.1-3.4)", delivery: "Practical Activity (Activation, Functionality Check, WinZip/PDF Reader Install)", eval: "Job Sheet, Observation" },
+            { session: 54, hours: 5, uoc: "OU-ICT-ITSS-05-L3-V1", title: "E4: Install and configure security software & Summative Assessment (PC 4.1-4.5)", delivery: "Practical Activity (Anti-virus Install/Config)", eval: "Demonstration, Written Test" },
+            { session: 55, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E1: Interpret backup and data recovery (PC 1.1-1.4)", delivery: "Lecture, Discussion (Types of Backup, Disaster Recovery Plan)", eval: "Written Test" },
+            { session: 56, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E2: Perform OS Backup (Preparation) (PC 2.1-2.4)", delivery: "Lecture, Demonstration (Partition Table, Tool Identification)", eval: "Oral Questioning" },
+            { session: 57, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E2: Perform OS Backup (Procedure) (PC 2.5)", delivery: "Practical Activity (OS Backup Procedure)", eval: "Job Sheet" },
+            { session: 58, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E3: Perform user data backup (Preparation) (PC 3.1-3.3)", delivery: "Lecture, Demonstration (Identifying Targets, Tools)", eval: "Observation" },
+            { session: 59, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E3: Perform user data backup (Procedure) (PC 3.4)", delivery: "Practical Activity (User Data Backup Procedure)", eval: "Job Sheet" },
+            { session: 60, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E4: Perform email backup (Preparation) (PC 4.1-4.4)", delivery: "Lecture, Demonstration (Mail Client Config, Local DB ID)", eval: "Written Test" },
+            { session: 61, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E4: Perform email backup (Procedure) (PC 4.5)", delivery: "Practical Activity (Email Backup Procedure)", eval: "Demonstration" },
+            { session: 62, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E5: Perform backup recovery (Collection & Tool ID) (PC 5.1-5.2)", delivery: "Lecture, Practical Activity (Collecting Backup Files)", eval: "Observation" },
+            { session: 63, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "E5: Perform backup recovery (Target & Restore) (PC 5.3-5.5)", delivery: "Guided Practice (Restore Procedure, Testing)", eval: "Job Sheet" },
+            { session: 64, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "FA: Formative Assessment", delivery: "E1-E5 Assessment", eval: "Practical Exam" },
+            { session: 65, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "Revision & Review", delivery: "Review of Underpinning Knowledge and Skills", eval: "Oral Review" },
+            { session: 66, hours: 5, uoc: "OU-ICT-ITSS-06-L3-V1", title: "Summative Assessment", delivery: "Comprehensive Assessment E1-E5", eval: "Written/Demonstration" },
+            { session: 67, hours: 5, uoc: "OU-ICT-ITSS-07-L3-V1", title: "E1 & E2: Prepare & Identify the problem (PC 1.1-1.2, 2.1-2.4)", delivery: "Lecture, Case Study, Diagnostic Tool Demo", eval: "Written Test, Job Sheet" },
+            { session: 68, hours: 5, uoc: "OU-ICT-ITSS-07-L3-V1", title: "E3: Identify the possible cause of fault (PC 3.1-3.4)", delivery: "Group Discussion, Practical Testing/Diagnosis", eval: "Oral Questioning, Observation" },
+            { session: 69, hours: 5, uoc: "OU-ICT-ITSS-07-L3-V1", title: "E4: Fix the problem (Repair/Replace & Test) (PC 4.1-4.3)", delivery: "Practical Activity (Simulated Repair/Replacement)", eval: "Demonstration" },
+            { session: 70, hours: 5, uoc: "OU-ICT-ITSS-07-L3-V1", title: "E5: Update document & Review (PC 5.1-5.2)", delivery: "Practical Activity (Documentation)", eval: "Job Sheet" },
+            { session: 71, hours: 5, uoc: "OU-ICT-ITSS-07-L3-V1", title: "FA: Formative Assessment", delivery: "E1-E5 Assessment", eval: "Practical Exam" },
+            { session: 72, hours: 5, uoc: "OU-ICT-ITSS-07-L3-V1", title: "Summative Assessment", delivery: "Comprehensive Assessment E1-E5", eval: "Written/Demonstration" }
+        ];
+
+        let sessionsChart;
+        const dom = {
+            navList: document.getElementById('nav-list'),
+            sessionListContainer: document.getElementById('session-list-container'),
+            sessionExplorerSubtitle: document.getElementById('session-explorer-subtitle'),
+            chartCtx: document.getElementById('sessionsChart').getContext('2d')
+        };
+
+        function createNavList() {
+            uocData.forEach(uoc => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <div class="nav-item p-3" data-uoc-code="${uoc.code}">
+                        ${uoc.title} (${uoc.sessions})
+                    </div>
+                `;
+                dom.navList.appendChild(li);
+            });
+
+            dom.navList.addEventListener('click', (e) => {
+                const navItem = e.target.closest('.nav-item');
+                if (navItem) {
+                    const uocCode = navItem.dataset.uocCode;
+                    handleFilter(uocCode);
+                }
+            });
+        }
+
+        function renderSessionCards(filterUocCode = 'all') {
+            dom.sessionListContainer.innerHTML = '';
+            
+            const filteredSessions = (filterUocCode === 'all') 
+                ? sessionData 
+                : sessionData.filter(s => s.uoc === filterUocCode);
+
+            if (filteredSessions.length === 0) {
+                dom.sessionListContainer.innerHTML = '<p class="text-gray-500">No sessions found for this unit.</p>';
+                return;
+            }
+
+            filteredSessions.forEach(session => {
+                const uoc = uocData.find(u => u.code === session.uoc);
+                const card = document.createElement('div');
+                card.className = 'session-card bg-white p-5 rounded-lg shadow-md';
+                card.style.borderColor = uoc.color;
+                
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row justify-between sm:items-center mb-3">
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-blue-100 text-blue-800 w-max mb-2 sm:mb-0">
+                            Session ${session.session}
+                        </span>
+                        <span class="text-sm font-medium text-gray-600">${uoc.title}</span>
+                    </div>
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">${session.title}</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <div class="font-semibold text-gray-500 mb-1">Delivery Mode</div>
+                            <div class="text-gray-700">${session.delivery}</div>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-gray-500 mb-1">Evaluation/Assessment</div>
+                            <div class="text-gray-700">${session.eval}</div>
+                        </div>
+                    </div>
+                `;
+                dom.sessionListContainer.appendChild(card);
+            });
+        }
+
+        function handleFilter(uocCode) {
+            renderSessionCards(uocCode);
+
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.uocCode === uocCode) {
+                    item.classList.add('active');
+                }
+            });
+
+            if (uocCode === 'all') {
+                dom.sessionExplorerSubtitle.textContent = `Showing all 72 sessions. Select a UoC to filter the list.`;
+                if(sessionsChart) sessionsChart.setActiveElements([]);
+            } else {
+                const uoc = uocData.find(u => u.code === uocCode);
+                dom.sessionExplorerSubtitle.textContent = `Showing ${uoc.sessions} sessions for ${uoc.title}.`;
+                
+                const chartIndex = uocData.findIndex(u => u.code === uocCode);
+                if(sessionsChart) sessionsChart.setActiveElements([{ datasetIndex: 0, index: chartIndex }]);
+            }
+            if(sessionsChart) sessionsChart.update();
+        }
+        
+        function createUoCChart() {
+            sessionsChart = new Chart(dom.chartCtx, {
+                type: 'bar',
+                data: {
+                    // Use the new shortTitle array for clearer labels
+                    labels: uocData.map(uoc => uoc.shortTitle), 
+                    datasets: [{
+                        label: 'Number of Sessions',
+                        data: uocData.map(uoc => uoc.sessions),
+                        backgroundColor: uocData.map(uoc => uoc.color),
+                        borderColor: uocData.map(uoc => uoc.color),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Number of 5-Hour Sessions'
+                            }
+                        },
+                        y: {
+                            ticks: {
+                                autoSkip: false,
+                                // Decreased font size for better fit on multiline labels
+                                font: {
+                                    size: 10 
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                // Use the full title for the tooltip
+                                title: (tooltipItems) => {
+                                    const index = tooltipItems[0].dataIndex;
+                                    return uocData[index].title;
+                                }
+                            }
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const uocCode = uocData[index].code;
+                            handleFilter(uocCode);
+                        }
+                    }
+                }
+            });
+        }
+
+        function initApp() {
+            createNavList();
+            renderSessionCards('all');
+            createUoCChart();
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
